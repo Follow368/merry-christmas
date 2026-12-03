@@ -60,4 +60,4 @@ python -m http.server 8000
 
 ## License
 
-[MIT](./LICENSE)
+代码采用 [MIT](./LICENSE)；内嵌字体为 SIL OFL 1.1，详见上文「字体授权」。
