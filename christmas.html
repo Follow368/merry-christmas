@@ -3524,7 +3524,7 @@ void main(){
     var best = -1, bd = 1e9;
     for (var i = 0; i < photoSlots.length; i++) {
       var p = photoSlots[i];
-      if (!p.vis || p.alpha < 0.4) continue;
+      if (!p.vis || p.alpha < 0.2) continue;
       var hw = p.w * p.s * (p.sx || 1) * 0.5;
       var hh = p.h * p.s * 0.5;
       var dx = px - p.x, dy = py - p.y;
@@ -3806,13 +3806,13 @@ void main(){
       return;
     }
 
-    if (hit < 0) {
-      /* 环转态点树心：树浮现 / 八张收成记忆环，再点一次切回 */
-      if (photoCenterHit(e.clientX, e.clientY)) {
-        f.treeTarget = f.treeTarget ? 0 : 1;
-      }
+    /* 环转态点树心：树浮现 / 八张收成记忆环，再点一次切回。
+       放在照片命中之前——背面卡会飘到树心附近，否则中心点不着 */
+    if (photoCenterHit(e.clientX, e.clientY)) {
+      f.treeTarget = f.treeTarget ? 0 : 1;
       return;
     }
+    if (hit < 0) return;
     var p = photoSlots[hit];
     if (p.flipStart && nowSec * 1000 - p.flipStart < 420) return;
     focusPhoto(hit);
@@ -4412,6 +4412,7 @@ void main(){
   var cardEl = document.getElementById('card');
   var toNameEl = document.getElementById('toName');
   var cardShown = false;
+  var photoAteCardAt = 0;    /* 贺卡区域刚转发过照片点击，用来吞掉紧随的 click */
   var editingName = false;
   var toName = '';
 
@@ -4547,8 +4548,19 @@ void main(){
     if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); editName(); }
   });
 
+  /* 贺卡压在照片环右侧，pointerdown 先问一句：这里有没有照片。
+     有就交给照片，没有就放行，贺卡原本的抖动 / 粒子照旧 */
+  cardEl.addEventListener('pointerdown', function (e) {
+    if (!photoSys.ready) return;
+    if (e.target && e.target.closest && e.target.closest('.to-name, .to-input')) return;
+    if (photoHitTest(e.clientX, e.clientY) < 0) { photoAteCardAt = 0; return; }
+    photoAteCardAt = performance.now();
+    onPhotoPointerDown(e);
+  });
+
   /* 点卡片：纸张轻抖 + 边线粒子 */
   cardEl.addEventListener('click', function (e) {
+    if (performance.now() - photoAteCardAt < 400) return;
     if (e.target.closest('.to-name, .to-input')) return;
     cardEl.classList.add('shake');
     setTimeout(function () { cardEl.classList.remove('shake'); }, 100);
